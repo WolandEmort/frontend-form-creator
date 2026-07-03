@@ -4,6 +4,8 @@ import { LandingPage } from "./pages/LandingPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { BuilderPage } from "./pages/BuilderPage";
 import { AuthPage } from "./pages/AuthPage";
+import { PublicFormView } from './pages/PublicFormView';
+import { ResponsesPage } from "./pages/ResponsesPage";
 
 export const App = () => {
     return (
@@ -13,8 +15,13 @@ export const App = () => {
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/login" element={<AuthPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/builder" element={<BuilderPage />} />
+                    <Route path="/builder/:id" element={<BuilderPage />} />
+                    <Route path="/form/:id/responses" element={<ResponsesPage />} />
                 </Route>
-                <Route path="/builder/:id" element={<BuilderPage />} />
+
+                <Route path="/view/:id" element={<PublicFormView />} />
+
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>

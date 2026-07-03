@@ -9,6 +9,13 @@ interface FormStore {
     removeElement: (id: string) => void;
     updateElement: (id: string, updates: Partial<FormElement>) => void;
     reorderElements: (startIndex: number, endIndex: number) => void;
+
+    addOption: (elementId: string) => void;
+    updateOption: (elementId: string, optionId: string, text: string) => void;
+    removeOption: (elementId: string, optionId: string) => void;
+
+    loadForm: (form: Form) => void;
+    resetForm: () => void;
 }
 
 export const useFormStore = create<FormStore>((set) => ({
@@ -30,7 +37,10 @@ export const useFormStore = create<FormStore>((set) => ({
                 type,
                 title: 'Нове питання',
                 required: false,
-                options: type === 'radio' || type === 'checkbox' ? ['Варіант 1'] : undefined,
+                // Тепер опції — це об'єкти з унікальними ID
+                options: type === 'radio' || type === 'checkbox'
+                    ? [{ id: uuidv4(), text: 'Варіант 1' }]
+                    : undefined,
             };
 
             return {
@@ -69,4 +79,59 @@ export const useFormStore = create<FormStore>((set) => ({
                 form: { ...state.form, elements },
             };
         }),
+
+    addOption: (elementId) =>
+        set((state) => ({
+            form: {
+                ...state.form,
+                elements: state.form.elements.map((el) => {
+                    if (el.id !== elementId) return el;
+                    const currentOptions = el.options || [];
+                    return {
+                        ...el,
+                        options: [...currentOptions, { id: uuidv4(), text: `Варіант ${currentOptions.length + 1}` }],
+                    };
+                }),
+            },
+        })),
+
+    updateOption: (elementId, optionId, text) =>
+        set((state) => ({
+            form: {
+                ...state.form,
+                elements: state.form.elements.map((el) => {
+                    if (el.id !== elementId) return el;
+                    return {
+                        ...el,
+                        options: el.options?.map((opt) =>
+                            opt.id === optionId ? { ...opt, text } : opt
+                        ),
+                    };
+                }),
+            },
+        })),
+
+    removeOption: (elementId, optionId) =>
+        set((state) => ({
+            form: {
+                ...state.form,
+                elements: state.form.elements.map((el) => {
+                    if (el.id !== elementId) return el;
+                    return {
+                        ...el,
+                        options: el.options?.filter((opt) => opt.id !== optionId),
+                    };
+                }),
+            },
+        })),
+
+    loadForm: (form) => set({ form }),
+
+    resetForm: () => set({
+        form: {
+            title: 'Нова форма',
+            description: '',
+            elements: [],
+        }
+    }),
 }));

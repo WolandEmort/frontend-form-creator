@@ -8,6 +8,8 @@ import { Input } from "../ui/Input";
 import { Label } from "../ui/Label";
 import { Button } from "../ui/Button";
 import { useNavigate } from "react-router-dom";
+import { useAuthStore } from '../store/authStore';
+
 
 const authSchema = z.object({
     mode: z.enum(["login", "register"]),
@@ -29,7 +31,11 @@ type AuthFormData = z.infer<typeof authSchema>;
 
 export const AuthPage = () => {
     const [mode, setMode] = useState<"login" | "register">("login");
+    const [serverError, setServerError] = useState<string | null>(null); // Стейт для помилки з бекенду
     const navigate = useNavigate();
+
+    // Хук має бути ТУТ, всередині компонента
+    const login = useAuthStore((state) => state.login);
 
     const {
         register,
@@ -51,11 +57,13 @@ export const AuthPage = () => {
     const toggleMode = () => {
         const newMode = mode === "login" ? "register" : "login";
         setMode(newMode);
+        setServerError(null); // Очищаємо помилку при перемиканні режиму
         reset();
         setValue("mode", newMode);
     };
 
     const onSubmit = async (data: AuthFormData) => {
+        setServerError(null); // Очищаємо перед новою спробою
         try {
             const endpoint = data.mode === "register" ? "/auth/register" : "/auth/login";
 
@@ -75,27 +83,27 @@ export const AuthPage = () => {
 
             if (response.ok) {
                 if (data.mode === "login") {
-                    // Зберігаємо отримані дані в пам'ять браузера
-                    localStorage.setItem("access_token", result.access_token);
-                    localStorage.setItem("user", JSON.stringify(result.user));
+                    login(result.access_token, result.user);
                     navigate("/dashboard");
                 } else {
                     setMode("login");
                     setValue("mode", "login");
                     reset();
+                    alert("Реєстрація успішна! Тепер увійдіть."); // Можна замінити на тост
                 }
             } else {
-                console.error("Помилка бекенду:", result.message);
+                // Виводимо повідомлення від бекенду користувачу
+                setServerError(result.message || "Сталася помилка при автентифікації");
             }
         } catch (error) {
-            console.error("Помилка з'єднання з сервером:", error);
+            setServerError("Не вдалося підключитися до сервера");
         }
     };
 
     return (
         <div className="flex-grow flex items-center justify-center px-6 py-12">
             <div className="w-full max-w-md">
-                <Card className="overflow-hidden relative">
+                <Card className="overflow-hidden relative p-6">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={mode}
@@ -115,6 +123,13 @@ export const AuthPage = () => {
                                             : "Створіть новий обліковий запис"}
                                     </p>
                                 </div>
+
+                                {/* БЛОК ВИВОДУ ПОМИЛКИ З БЕКЕНДУ */}
+                                {serverError && (
+                                    <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-md text-center">
+                                        {serverError}
+                                    </div>
+                                )}
 
                                 <div className="flex flex-col gap-4">
                                     {mode === "register" && (
@@ -146,7 +161,7 @@ export const AuthPage = () => {
                                 </div>
 
                                 <Button type="submit" disabled={isSubmitting} className="w-full">
-                                    {mode === "login" ? "Увійти" : "Зареєструватися"}
+                                    {isSubmitting ? "Завантаження..." : (mode === "login" ? "Увійти" : "Зареєструватися")}
                                 </Button>
                             </form>
 
